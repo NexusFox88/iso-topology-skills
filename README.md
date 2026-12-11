@@ -7,6 +7,10 @@ Describe a cloud architecture, Data + AI pipeline or repository; your agent crea
 and checks the diagram, then saves an SVG and an editable project. Continue in chat
 or refine nodes, labels and connections in the local Studio editor.
 
+![Document ingestion and retrieval rendered as a 2.5D architecture diagram](https://raw.githubusercontent.com/NexusFox88/iso-topology/main/docs/assets/articles/mermaid-isometric/02-rag-hero.svg)
+
+An authored renderer example. [Observed Codex and Studio workflow, with project files and limitations](https://iso-topology.mintlify.site/agent/skill-session).
+
 ## Install the Skill
 
 In your project folder:
