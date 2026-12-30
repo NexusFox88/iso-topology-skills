@@ -1,6 +1,6 @@
 {
   "source_repository": "https://github.com/NexusFox88/iso-topology",
-  "source_commit": "b2c0b866f1c7dd514c6c33a253638fc32baf33d3",
+  "source_commit": "d8e128025a46cf99173f1df60c1897d26eb2e446",
   "files_sha256": {
     "skills/draw-iso-diagram/LICENSE": "28d425c2d2d79abcb14137c71aba2a37c5b6760002858be51e09d581da3a116f",
     "skills/draw-iso-diagram/SKILL.md": "a691938c301bfded136909433408991be1b574087e757bde14ab1045635de7d8",
