@@ -4,133 +4,82 @@ description: Create, inspect and continuously edit beautiful 2.5D isometric arch
 license: Apache-2.0
 ---
 
-# Draw and evolve an architecture diagram
+# Create or edit a local diagram
 
-Turn the user's architecture into a visible SVG and an editable project. You
-write the diagram source; the user describes the system. Preserve architectural
-facts while improving readability. Do not require the user to learn YAML,
-install a coding agent, or supply a separate model API key for iso-topology.
+Act as a diagram author. `/draw-iso-diagram` invokes this workflow. Use only the current directory. Use relative paths. If an editor needs an absolute path, run `pwd` once and use that exact directory. Answer in the user's language.
 
-## Choose the task
+The CLI and symbols are ready. Skip setup, directory scans, help and reference lookups. For a new drawing **start by creating requirements.yaml**. **Wait for the inventory receipt before creating any diagram source.** Never batch the two edits. The receipt gives you the file name to use. For an existing project follow the edit sequence below. Use Edit with an empty `old_string` and the full YAML as `new_string` to create the file. Never use shell redirection, cat or printf. Do not probe the environment, dump catalogs or call scripts. For ordinary drawings the only shell command is `isotopo design`. Use the default width for the requested style. The renderer selects symbols from component names even if the source contains no icon fields. The delivery receipt reports the images rendered.
 
-- **New diagram from a description:** identify components, directed relationships,
-  meaningful groups and the intended reading context, then create the project.
-- **Map a repository:** read [repository-map.md](references/repository-map.md)
-  before authoring. Separate observed implementation from assumptions.
-- **Change a saved diagram:** read [editing.md](references/editing.md). Start from
-  the latest project on disk, not source remembered from the conversation.
-- **Improve labels, composition or routes:** read
-  [visual-review.md](references/visual-review.md). Diagnose the actual output.
-- **Let the user adjust it:** follow the Studio handoff in
-  [editing.md](references/editing.md), then reread the saved project on return.
+## Before drawing
 
-Ask only for a missing fact that materially changes the architecture. Otherwise
-proceed with a clearly stated assumption. Do not add queues, gateways, databases
-or security layers merely to make a diagram more elaborate.
+1. Create `requirements.yaml`. Use `brief: |-` and copy the original message beneath it, including all punctuation, quotes and line breaks. Omit only the slash command. Never normalize typography or paraphrase. For a request supplied as a file, read it directly. List every group and leaf once in a flat `nodes` list. In this first file use only `id`, `label` and `parent` on nodes. The children identify a group. Keep visual fields for the second file. Include `parent` only for members. Give each hop of every chain and each recipient of a fan-out a separate `edges` entry. Preserve names, endpoints and any explicitly requested link text. Re-read the verbs, counts and exclusions against the original. A request with a specified output is one action. Do not invent return arrows unless the user separately describes a return or callback. For each edge identify a clause for the action and its direction. A list of tools joined by “+” does not imply a call between them. When tools share a role, distinguish the collector from a viewer. For “a producer publishes an event to a channel, a subscriber consumes it”, record producer → channel and channel → subscriber. The subscriber is the destination, including when it is the grammatical subject. Label a data flow with what arrives at the receiver. Label a query only on an arrow from the requesting client to the data source. Do not add an interaction just to connect an isolated node. Use `kind: forbid` for prohibited links, `optional` for optional links and `path` for reachability only. Ask about unresolved referents before drawing. Example for this small scene only:
 
-## Use the available engine
+Keep generic services generic, even when asked for recognizable icons. Never add a provider, product, engine, region, protocol or replica count unless explicitly specified. For example, “message queue” stays “message queue” even if you know a popular implementation. Answer in the language of the request, independently of the diagram labels.
 
-Prefer an already connected iso-topology MCP server; otherwise use an available
-CLI. Do not configure MCP just to perform a task the CLI can already complete.
-Read [runtime.md](references/runtime.md) when the runtime is missing, needs
-verification, or you need the terminal equivalent of a tool call.
+Preserve payload labels in the inventory, even when the surrounding verbs are in another language. “发 daily report 给” and “向 … 发 daily report” both label the link `daily report`. Never prepend `send` or translate a surrounding verb.
 
-Start with `iso_capabilities(section="quickstart")` on MCP or
-`isotopo capabilities --section quickstart` on the CLI (0.23.8+). Discover additional
-vocabulary only when needed; the running version's capabilities and help are the
-contract. The quickstart includes executable YAML: use it as the structural starting point. Do not enumerate the full catalog or create throwaway geometry probes before the first requested diagram. Do not copy a shape/icon catalog from memory or require a repository
-checkout. Existing source styles and user constraints take precedence.
+Read layer headings before assigning parents. A heading can introduce a local link, for example “Edge layer: Router over TLS to Proxy. Runtime includes Search and Billing.” Keep both Router and Proxy in Edge unless the brief specifies a boundary crossing. Do not move the last component into the next tier because it forwards traffic there. Check each named list against the parent IDs before sealing.
 
-## Create the first diagram
+```yaml
+brief: |-
+  Sensor (indoor / outdoor) sends to Import. Import writes to Files. Both are in Archive. Viewer reads Files.
+nodes:
+  - {id: sensor, label: "Sensor (indoor / outdoor)"}
+  - {id: archive, label: Archive}
+  - {id: import_job, label: Import, parent: archive}
+  - {id: files, label: Files, parent: archive}
+  - {id: viewer, label: Viewer}
+edges:
+  - {from: sensor, to: import_job}
+  - {from: import_job, to: files}
+  - {from: viewer, to: files}
+```
 
-1. Model stable IDs, concise labels, roles, groups and all required relationships.
-   For a new diagram without explicit styling or geometry, let `design` measure
-   and compose it. Keep layout automatic: do not invent `place`, `position`, `offset`, fixed group dimensions or row/column constraints unless the user requested that arrangement. Unrequested geometry constraints prevent the engine from comparing better compositions. Prefer isometric orthogonal routing; do not replace it with
-   straight connectors to hide a layout issue. Respect an explicitly chosen view.
-2. Choose `overview` for a README, `explanation` for detailed technical notes, or
-   `deployment` for a larger infrastructure map. Set the intended display width
-   when known. Do not force every composition into a square.
-3. Write source inside the user's project and validate its exact contents.
-   Fix errors; warnings require inspection, not automatic deletion of content.
-   Pre-design overlap warnings can describe unresolved placement; assess final
-   geometry from the design report, not by hand-positioning every source node.
-4. Call `iso_design` with the exact source, format, purpose and an explicit
-   `output_dir`, normally `diagrams/architecture`. For an existing project,
-   follow the editing reference rather than starting over.
-5. Inspect the returned report and the actual submitted SVG. Follow the review
-   below before accepting the result. Save the returned `project.isotopo.json`
-   as the canonical source-and-layout pair for the next edit.
+2. Run `isotopo design --seal-requirements requirements.yaml contract.json`. Never weaken the inventory after sealing it.
+3. Use Edit to create the **suggested new source filename from the receipt** (shown as INPUT.yaml below) with the exact same IDs, labels and group membership. Include all links. Run `isotopo design --deliver --requirements contract.json --repair-missing INPUT.yaml drawing`. The checked revision includes any safe repairs. Leave the original input intact.
 
-For deliberately authored compositions, lower-level `render` remains supported.
-It does not replay design state. Do not silently replace a user's authored
-composition with a new design candidate.
+Use this exact YAML structure with the user's own names, groups and links. This small example illustrates syntax only.
 
-### Check the handoff
+```yaml
+theme: {use: clean-light}
+nodes:
+  scene:
+    shape: composite
+    parts:
+      - {id: sensor, shape: rectangle, label: "Sensor (indoor / outdoor)"}
+      - id: archive
+        shape: group
+        label: "Archive"
+        parts:
+          - {id: import_job, shape: rectangle, label: "Import"}
+          - {id: files, shape: cylinder, label: "Files"}
+      - {id: viewer, shape: rectangle, label: "Viewer"}
+    connectors:
+      - {from: sensor, to: import_job, label: "send"}
+      - {from: import_job, to: files, label: "store"}
+      - {from: viewer, to: files, label: "read"}
+```
 
-Use `group` or `boundary` for nested services. Connect a child by its ID.
-A dot selects an anchor. For example, `api.left` selects the left anchor of
-`api`. Use `rectangle` for a service, `cylinder` for a store and only icon
-URIs confirmed by the current catalog. Keep a text label when no icon fits.
-Fix the reported fields together. Stop after two unsuccessful corrections
-and keep the last accepted project. Ask about ambiguous relationships.
+- Use `clean-light`, `navy-glass` (dark) or `handdrawn-paper` (warm sketch). Use rectangles for general components, cylinders for data stores. A request for recognizable icons is handled by the renderer from component labels. Use this default without any icon lookup. Only specify an icon if the user supplied a particular asset or required an exact symbol. Omit `icon`, `geom`, `layout`, `offset`, `place`, ports and styling unless custom assets or geometry were requested.
+- Use one leaf per stated component. Preserve the original name including variants or aliases in parentheses. Do not split variants into parts, groups or links.
+- Count the requested groups before writing. Create exactly those groups, including named layers or tiers introduced inline. Use only their stated members. Keep distinct products separate unless the user combines them.
+- **External means ungrouped.** External systems are individual leaves in `scene.parts` alongside the groups, like Sensor and Viewer above. Never add an extra group for outside services, tools or observers unless explicitly requested. If the user specifies a number of groups, verify that the number of `shape: group` entries matches it.
+- Give each named product its own leaf so its icon can be resolved. A plus sign joining two products means two leaves unless a single shared node was explicitly requested. Keep placement words like “external” out of product labels.
+- Show the direction of the thing being transferred. A receiver consuming a message gets an incoming arrow from the channel. Only draw a reverse request for an explicit pull, and label it as a pull. A read, query or metrics scrape goes from the caller to the target.
+- Put every directed link under the scene. Use bare IDs, including group IDs for group-level actions. Preserve the actor and direction. Copy requested link labels exactly, including short foreign phrases. For example, “X sends telemetry to Y” with a specified payload label uses `telemetry` alone. Omit labels on unnamed links.
 
-If `iso_design` advertises `readable`, try it on automatically placed
-isometric scenes. Confirm each service edge, including parallel requests
-and returns, before saving. Use `deliver` with the accepted source and
-`previous` layout. Supply `expected_graph` only from a separately reviewed
-inventory. Follow `current.json` to the completed directory and make a
-working copy before further edits. Keep blocked drafts separate.
+## Edit a saved project
 
-## Review what the user will see
+1. If only a saved project is supplied, start with `isotopo design --extract-source project.isotopo.json next.yaml`. Use `ls -la` to find a different filename if necessary. In a delivery folder, `current.json` names the revision. Use the actual project filename in both commands.
+2. Read `next.yaml` once. It is the complete editable source. The two commands using `--state` load the project history for you. Skip reading the project JSON or searching for installed skills. Create `requirements.yaml` with the exact new `brief`, **only new or renamed nodes** in `nodes`, and **only new links** in `edges`. Refer to existing IDs from the extracted source. List any explicitly deleted links separately in `remove`. Seal with `isotopo design --seal-requirements --state project.isotopo.json requirements.yaml contract.json`. Use Edit for the requested changes to `next.yaml`. Preserve IDs, fields, styles, comments, order and unchanged links. Append new links.
+3. Run `isotopo design --deliver --state project.isotopo.json --requirements contract.json --repair-missing next.yaml updated` with that same original project. Retain the original width.
 
-Read [visual-review.md](references/visual-review.md) for review and repair choices.
-Check architecture fidelity, readable labels, endpoints/arrows, intersections,
-unnecessary bends and visual hierarchy at the intended display size. A successful
-command is not visual acceptance. A diagnostic score is not a screenshot.
+## When the command returns
 
-Inspect the exact SVG returned by `design`, in a browser or by rasterizing that
-file. Do not re-render raw source through `iso_snapshot` and mistake its possibly
-different layout for the accepted design. PNG export is optional; a missing
-rasterizer must not block SVG delivery. If no visual inspection is available,
-state that limitation instead of claiming the drawing has been visually reviewed.
+**On `checked requirements-to-source-to-scene`, stop using tools.** Report the matched inventory, repairs and scope. Call out assumptions for links that the user did not specify directly. A source-only receipt does not verify intent. Copy the exact revision paths from the receipt (topology.svg, read.html for phones and project.isotopo.json) into your answer, plus the measured result. The command verified both on disk. Cross-tier warnings are expected when connecting a group to an outside component. Do not inspect logs, SVG markup or run extra checks unless requested. Do not claim human review.
 
-For an ordinary request, make at most two focused corrections. Each needs a
-specific observed issue; do not repeat an unchanged reflow. Keep the last accepted
-project and disclose remaining limitations. A user-requested visual optimization
-may justify more work, with measured progress and preserved architecture.
+On a blocker, fix the listed fields together. Limit corrections to two and stop if the same error repeats. Never remove required content or increase display width to make checks pass. Save an explicitly labeled draft separately without `--deliver` if blocked. Keep the previous revision intact.
 
-Never remove requested nodes or relationships to improve appearance or scores.
-A requested overview can aggregate detail only with an explicit scope and retained
-supporting detail. Do not invent a representative endpoint for a real dependency.
+中文任务也按以上步骤直接执行。括号和斜杠说明同一对象的不同形式时，保留一个节点和完整标签，不拆成子组或多条连线。明确在分组外的端点直接放在场景下。先在心中核对所有范围词。以“层、区、组、集群”等命名的边界都要保留为容器，即使后面没有冒号。对“甲向乙发消息，丙消费”，清单和画面都用甲 → 乙、乙 → 丙。消费方是消息终点。主动查询从调用方指向目标。新图先用 Edit 创建 requirements.yaml（old_string 为空字符串），brief 使用 |- 逐字保留原文、换行和全角标点，编辑旧工程的新增请求同样保留原字符，单独运行冻结命令，等回执返回后再用回执给出的文件名创建图源。两次 Edit 不能并行。已有工程先提取源文件，清单只写增量，两条命令都带原工程 --state。保留原文中同一个组件的括号说明和双语名称，不自行补充翻译、别名或解释。连线上的外语短语原样保留，不添加动词或前缀。组件图标在出图时根据名称自动匹配，源文件无需图标字段。交付回执会显示实际图片数量。收到 `checked` 后结束工具调用，直接回复 SVG、手机阅读页 read.html、可编辑工程的路径和检查结果。
 
-## Keep it editable
-
-- Read the latest `.isotopo.json` before each revision. Preserve its source,
-  stable IDs, comments and unrelated relationships; use its exact `layout_state`
-  as `previous` with MCP. CLI `design` can read the project directly.
-- Treat locked positions and authored constraints as authoritative. Reflow is a
-  deliberate recomposition, not a default response to every change.
-- Render a candidate into a separate revision directory, inspect it, then advance
-  the accepted project. Before replacing a served project, check it has not
-  changed since you read it. If it changed, reread and reconcile.
-- Never write automatically resolved coordinates into authored source as a
-  side effect of preview. Keep source and layout state together.
-- Advanced node appearances are opt-in. Preserve ordinary node defaults unless
-  the user asks for advanced styling. Users need not know the backing technology.
-
-For a requested connection change, follow the [change review](references/change-review.md)
-before handing off a candidate or offering to save it.
-
-## Deliver and continue
-
-Show the SVG inline when the client supports it, or provide a clickable file
-link. Include the actual editable project path, a brief account of what the
-figure represents, and any material unresolved warning. Link only artifacts
-that were actually generated. Do not claim a project save also refreshed an SVG.
-
-Offer one concrete continuation appropriate to the task, such as adding a
-component to this project or refining labels. Open Studio when manual adjustment
-is requested, using the latest project and the background startup instructions.
-Return the printed URL and stop command; otherwise an exact launch command is
-enough. Installation of this skill does not authorize publishing, committing,
-external uploads or other unrelated actions.
+For MCP use `iso_design` with `dsl`, `output_dir`, `deliver: true`, the same `requirements` inventory and `repair_missing: true`. For edits pass the original project JSON text as `previous_project`. For specialized work see [setup](references/runtime.md), [repository mapping](references/repository-map.md), [visual review](references/visual-review.md), [connection review](references/change-review.md) and [Studio handoff](references/editing.md). Do not install, upload or publish without permission.
